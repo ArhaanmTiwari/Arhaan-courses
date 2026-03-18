@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Course | CodeArduino</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500;700&family=Space+Mono&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0a0a0f;
+      --surface: #13131a;
+      --border: #1e1e2e;
+      --accent: #6366f1;
+      --accent2: #22d3ee;
+      --accent3: #f59e0b;
+      --text: #e2e8f0;
+      --muted: #64748b;
+      --success: #22c55e;
+      --error: #ef4444;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+    /* NAV */
+    nav { display: flex; align-items: center; justify-content: space-between; padding: 0 2rem; height: 64px; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: rgba(10,10,15,0.95); backdrop-filter: blur(12px); z-index: 100; }
+    .logo { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 800; color: #fff; cursor: pointer; }
+    .logo span { color: var(--accent2); }
+    .nav-right { display: flex; align-items: center; gap: 1rem; }
+    .points-chip { display: flex; align-items: center; gap: 6px; background: rgba(245,158,11,0.1); border: 1px solid rgba(245,158,11,0.2); border-radius: 100px; padding: 6px 14px; font-size: 14px; font-weight: 600; color: var(--accent3); }
+    .btn-back { background: transparent; color: var(--muted); border: 1px solid var(--border); border-radius: 8px; padding: 7px 14px; font-size: 13px; cursor: pointer; font-family: 'DM Sans', sans-serif; }
+    .btn-back:hover { color: var(--text); }
+
+    /* LAYOUT */
+    .layout { display: grid; grid-template-columns: 280px 1fr; min-height: calc(100vh - 64px); }
+
+    /* SIDEBAR */
+    .sidebar { border-right: 1px solid var(--border); padding: 1.5rem; overflow-y: auto; position: sticky; top: 64px; height: calc(100vh - 64px); }
+    .sidebar-title { font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 800; color: #fff; margin-bottom: 1.25rem; }
+    .lesson-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; cursor: pointer; transition: background 0.2s; margin-bottom: 4px; }
+    .lesson-item:hover { background: var(--surface); }
+    .lesson-item.active { background: rgba(99,102,241,0.15); border: 1px solid rgba(99,102,241,0.2); }
+    .lesson-item.completed .lesson-num { background: var(--success); color: #fff; }
+    .lesson-num { width: 26px; height: 26px; border-radius: 50%; background: var(--border); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; color: var(--muted); flex-shrink: 0; }
+    .lesson-item.active .lesson-num { background: var(--accent); color: #fff; }
+    .lesson-name { font-size: 13px; font-weight: 500; color: var(--muted); }
+    .lesson-item.active .lesson-name { color: var(--text); }
+    .lesson-item.completed .lesson-name { color: var(--success); }
+    .sidebar-progress { margin-bottom: 1.5rem; }
+    .progress-label { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+    .progress-bar { height: 5px; background: var(--border); border-radius: 3px; overflow: hidden; }
+    .progress-fill { height: 100%; border-radius: 3px; background: var(--accent); transition: width 0.5s; }
+
+    /* MAIN */
+    .main { padding: 2rem; max-width: 800px; }
+
+    /* LESSON HEADER */
+    .lesson-header { margin-bottom: 2rem; }
+    .lesson-tag { font-size: 12px; font-weight: 600; color: var(--accent2); text-transform: uppercase; letter-spacing: 2px; margin-bottom: 8px; }
+    .lesson-header h1 { font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 800; color: #fff; margin-bottom: 6px; }
+    .lesson-header p { font-size: 15px; color: var(--muted); }
+
+    /* VIDEO */
+    .video-wrap { border-radius: 16px; overflow: hidden; border: 1px solid var(--border); margin-bottom: 2rem; background: #000; aspect-ratio: 16/9; }
+    .video-wrap iframe { width: 100%; height: 100%; border: none; }
+    .video-placeholder { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; background: var(--surface); }
+    .video-placeholder .play-icon { width: 64px; height: 64px; border-radius: 50%; background: var(--accent); display: flex; align-items: center; justify-content: center; font-size: 24px; cursor: pointer; }
+    .video-placeholder p { font-size: 14px; color: var(--muted); }
+
+    /* QUESTIONS */
+    .questions-section { margin-bottom: 2rem; }
+    .questions-section h2 { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 800; color: #fff; margin-bottom: 0.5rem; }
+    .questions-section p { font-size: 14px; color: var(--muted); margin-bottom: 1.5rem; }
+    .question-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 1.5rem; margin-bottom: 1.25rem; transition: border-color 0.2s; }
+    .question-card.correct { border-color: var(--success); background: rgba(34,197,94,0.05); }
+    .question-card.wrong { border-color: var(--error); background: rgba(239,68,68,0.05); }
+    .question-num { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; }
+    .question-text { font-size: 15px; color: var(--text); margin-bottom: 1rem; line-height: 1.6; }
+    .code-block { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 1rem 1.25rem; font-family: 'Space Mono', monospace; font-size: 14px; line-height: 1.8; margin-bottom: 1rem; }
+    .kw { color: #c084fc; }
+    .fn { color: #60a5fa; }
+    .num { color: #fb923c; }
+    .cm { color: #475569; }
+    .blank-input { display: inline-block; background: rgba(99,102,241,0.1); border: 1px dashed var(--accent); border-radius: 6px; padding: 2px 8px; font-family: 'Space Mono', monospace; font-size: 13px; color: var(--text); outline: none; min-width: 100px; transition: border-color 0.2s; }
+    .blank-input:focus { border-color: var(--accent2); border-style: solid; }
+    .blank-input.correct { background: rgba(34,197,94,0.1); border-color: var(--success); border-style: solid; color: var(--success); }
+    .blank-input.wrong { background: rgba(239,68,68,0.1); border-color: var(--error); border-style: solid; color: var(--error); }
+    .hint { font-size: 13px; color: var(--muted); margin-top: 8px; }
+    .hint span { color: var(--accent2); }
+    .feedback { font-size: 14px; margin-top: 10px; font-weight: 500; display: none; }
+    .feedback.show { display: block; }
+    .feedback.correct { color: var(--success); }
+    .feedback.wrong { color: var(--error); }
+    .btn-check { padding: 9px 20px; border: none; border-radius: 8px; background: var(--accent); color: #fff; font-size: 13px; font-weight: 600; cursor: pointer; font-family: 'DM Sans', sans-serif; margin-top: 10px; transition: opacity 0.2s; }
+    .btn-check:hover { opacity: 0.85; }
+    .btn-check:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    /* POINTS TOAST */
+    .toast { position: fixed; bottom: 2rem; right: 2rem; background: rgba(34,197,94,0.15); border: 1px solid var(--success); border-radius: 12px; padding: 14px 20px; font-size: 15px; font-weight: 600; color: var(--success); opacity: 0; transform: translateY(10px); transition: all 0.3s; pointer-events: none; z-index: 999; }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    /* COMPLETE BTN */
+    .complete-section { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 2rem; text-align: center; margin-bottom: 2rem; }
+    .complete-section h3 { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 800; color: #fff; margin-bottom: 8px; }
+    .complete-section p { font-size: 14px; color: var(--muted); margin-bottom: 1.5rem; }
+    .btn-complete { padding: 13px 32px; border: none; border-radius: 10px; background: var(--success); color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: opacity 0.2s; }
+    .btn-complete:hover { opacity: 0.85; }
+    .btn-next { padding: 13px 32px; border: none; border-radius: 10px; background: var(--accent); color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; font-family: 'DM Sans', sans-serif; margin-left: 10px; transition: opacity 0.2s; }
+    .btn-next:hover { opacity: 0.85; }
+  </style>
+</head>
+<body>
+
+  <nav>
+    <div class="logo" onclick="window.location.href='index.html'">Code<span>Arduino</span></div>
+    <div class="nav-right">
+      <div class="points-chip">⭐ <span id="nav-points">0</span> pts</div>
+      <button class="btn-back" onclick="window.location.href='dashboard.html'">← Dashboard</button>
+    </div>
+  </nav>
+
+  <div class="layout">
+
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+      <div class="sidebar-progress">
+        <div class="progress-label"><span id="course-name">Arduino & C++</span><span id="progress-pct">0%</span></div>
+        <div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+      </div>
+      <div class="sidebar-title">Lessons</div>
+      <div id="lesson-list"></div>
+    </div>
+
+    <!-- MAIN CONTENT -->
+    <div class="main">
+      <div class="lesson-header">
+        <div class="lesson-tag" id="lesson-tag">Lesson 1</div>
+        <h1 id="lesson-title">Loading...</h1>
+        <p id="lesson-desc"></p>
+      </div>
+
+      <!-- VIDEO -->
+      <div class="video-wrap" id="video-wrap">
+        <div class="video-placeholder">
+          <div class="play-icon">▶</div>
+          <p>Video lesson coming soon!</p>
+        </div>
+      </div>
+
+      <!-- QUESTIONS -->
+      <div class="questions-section">
+        <h2>Fill in the Blanks</h2>
+        <p>Answer the questions below to earn points! Each correct answer = 10 points ⭐</p>
+        <div id="questions-list"></div>
+      </div>
+
+      <!-- COMPLETE -->
+      <div class="complete-section" id="complete-section" style="display:none">
+        <h3>🎉 Lesson Complete!</h3>
+        <p id="complete-msg">You earned points for this lesson!</p>
+        <button class="btn-complete" onclick="markComplete()">Mark as Complete</button>
+        <button class="btn-next" id="btn-next" onclick="nextLesson()">Next Lesson →</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/12.10.0/firebase-app.js";
+    import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.10.0/firebase-auth.js";
+    import { getFirestore, doc, getDoc, updateDoc, increment } from "https://www.gstatic.com/firebasejs/12.10.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCwPQdy_0JsXbwiep7xfKuYnDWOS6jEhcI",
+      authDomain: "arhaan-courses.firebaseapp.com",
+      projectId: "arhaan-courses",
+      storageBucket: "arhaan-courses.firebasestorage.app",
+      messagingSenderId: "593720454507",
+      appId: "1:593720454507:web:276d2ea2a548440621f02e",
+      measurementId: "G-RC8QXFLDBP"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    // ===========================
+    // COURSE DATA
+    // Add your YouTube video IDs and questions here!
+    // ===========================
+    const courses = {
+      arduino: {
+        name: 'Arduino & C++',
+        lessons: [
+          {
+            title: 'What is Arduino?',
+            desc: 'Learn what Arduino is and how it works',
+            videoId: '', // paste YouTube video ID here e.g. 'dQw4w9WgXcQ'
+            questions: [
+              {
+                text: 'Arduino is an open-source ________ platform.',
+                code: null,
+                answer: 'electronics',
+                hint: 'Think about what Arduino is used to build'
+              },
+              {
+                text: 'Fill in the blank to set pin 13 as output:',
+                code: `<span class="kw">void</span> <span class="fn">setup</span>() {\n  <span class="fn">pinMode</span>(<span class="num">13</span>, <input class="blank-input" data-answer="OUTPUT" placeholder="____" />);\n}`,
+                answer: 'OUTPUT',
+                hint: 'It can be OUTPUT or INPUT'
+              }
+            ]
+          },
+          {
+            title: 'Blink an LED',
+            desc: 'Make your first LED blink with Arduino',
+            videoId: '',
+            questions: [
+              {
+                text: 'Fill in the blank to turn the LED ON:',
+                code: `<span class="fn">digitalWrite</span>(<span class="num">13</span>, <input class="blank-input" data-answer="HIGH" placeholder="____" />);`,
+                answer: 'HIGH',
+                hint: 'Opposite of LOW'
+              },
+              {
+                text: 'Fill in the blank to wait 1 second:',
+                code: `<span class="fn">delay</span>(<input class="blank-input" data-answer="1000" placeholder="____" />);`,
+                answer: '1000',
+                hint: 'delay() uses milliseconds. 1 second = ?'
+              },
+              {
+                text: 'The ________ function runs once when Arduino starts.',
+                code: null,
+                answer: 'setup',
+                hint: 'It\'s one of the two main Arduino functions'
+              }
+            ]
+          },
+          {
+            title: 'Variables & Data Types',
+            desc: 'Learn how to store data in Arduino',
+            videoId: '',
+            questions: [
+              {
+                text: 'Fill in the correct data type for a whole number:',
+                code: `<input class="blank-input" data-answer="int" placeholder="____" /> myNumber = <span class="num">10</span>;`,
+                answer: 'int',
+                hint: 'Short for integer'
+              },
+              {
+                text: 'Fill in the data type for true/false values:',
+                code: `<input class="blank-input" data-answer="bool" placeholder="____" /> isOn = <span class="kw">true</span>;`,
+                answer: 'bool',
+                hint: 'Short for boolean'
+              }
+            ]
+          },
+          {
+            title: 'If Statements',
+            desc: 'Make decisions in your Arduino code',
+            videoId: '',
+            questions: [
+              {
+                text: 'Fill in the blank to complete the if statement:',
+                code: `<span class="kw">if</span> (temperature <input class="blank-input" data-answer=">" placeholder="____" /> <span class="num">30</span>) {\n  <span class="cm">// too hot!</span>\n}`,
+                answer: '>',
+                hint: 'Greater than sign'
+              },
+              {
+                text: 'Fill in the keyword for the alternative condition:',
+                code: `<span class="kw">if</span> (isOn) {\n  <span class="fn">digitalWrite</span>(<span class="num">13</span>, HIGH);\n} <input class="blank-input" data-answer="else" placeholder="____" /> {\n  <span class="fn">digitalWrite</span>(<span class="num">13</span>, LOW);\n}`,
+                answer: 'else',
+                hint: 'The other option'
+              }
+            ]
+          },
+          {
+            title: 'For Loops',
+            desc: 'Repeat actions with loops in Arduino',
+            videoId: '',
+            questions: [
+              {
+                text: 'Fill in the loop condition to run 5 times:',
+                code: `<span class="kw">for</span> (<span class="kw">int</span> i = <span class="num">0</span>; i <input class="blank-input" data-answer="< 5" placeholder="____" />; i++) {\n  <span class="cm">// runs 5 times</span>\n}`,
+                answer: '< 5',
+                hint: 'Less than 5'
+              },
+              {
+                text: 'Fill in the increment operator:',
+                code: `<span class="kw">for</span> (<span class="kw">int</span> i = <span class="num">0</span>; i < <span class="num">10</span>; <input class="blank-input" data-answer="i++" placeholder="____" />) {}`,
+                answer: 'i++',
+                hint: 'Add 1 to i each time'
+              }
+            ]
+          }
+        ]
+      },
+      python: {
+        name: 'Python',
+        lessons: [
+          { title: 'Introduction to Python', desc: 'What is Python and why learn it?', videoId: '', questions: [{ text: 'Fill in the blank to print Hello World:', code: `<input class="blank-input" data-answer="print" placeholder="____" />(<span class="num">"Hello World"</span>)`, answer: 'print', hint: 'The output function in Python' }] },
+          { title: 'Variables', desc: 'Storing data in Python', videoId: '', questions: [{ text: 'Python variables don\'t need a ________ declaration.', code: null, answer: 'type', hint: 'Unlike C++ you don\'t need int, str etc.' }] },
+          { title: 'If Statements', desc: 'Making decisions in Python', videoId: '', questions: [{ text: 'Fill in the correct Python if syntax:', code: `<input class="blank-input" data-answer="if" placeholder="____" /> x > <span class="num">10</span>:\n  print(<span class="num">"big"</span>)`, answer: 'if', hint: 'The conditional keyword' }] }
+        ]
+      },
+      js: {
+        name: 'JavaScript',
+        lessons: [
+          { title: 'Introduction to JavaScript', desc: 'What is JavaScript and where is it used?', videoId: '', questions: [{ text: 'Fill in the blank to log to console:', code: `<span class="fn">console</span>.<input class="blank-input" data-answer="log" placeholder="____" />(<span class="num">"Hello!"</span>);`, answer: 'log', hint: 'console dot what?' }] },
+          { title: 'Variables in JS', desc: 'let, const and var explained', videoId: '', questions: [{ text: 'Use ________ for a variable that never changes.', code: null, answer: 'const', hint: 'Short for constant' }] },
+          { title: 'Functions', desc: 'Reusable blocks of code', videoId: '', questions: [{ text: 'Fill in the keyword to define a function:', code: `<input class="blank-input" data-answer="function" placeholder="____" /> greet() {\n  console.log(<span class="num">"Hi!"</span>);\n}`, answer: 'function', hint: 'The function keyword' }] }
+        ]
+      },
+      html: {
+        name: 'HTML & CSS',
+        lessons: [
+          { title: 'What is HTML?', desc: 'The structure of every webpage', videoId: '', questions: [{ text: 'HTML stands for Hyper________ Markup Language.', code: null, answer: 'Text', hint: 'Think about what HTML contains' }] },
+          { title: 'Basic Tags', desc: 'Learn the most important HTML tags', videoId: '', questions: [{ text: 'Fill in the tag for the biggest heading:', code: `<<input class="blank-input" data-answer="h1" placeholder="____" />>Hello</<input class="blank-input" data-answer="h1" placeholder="____" />>`, answer: 'h1', hint: 'Heading level 1' }] },
+          { title: 'CSS Styling', desc: 'Make your HTML look beautiful', videoId: '', questions: [{ text: 'Fill in the CSS property to change text color:', code: `p {\n  <input class="blank-input" data-answer="color" placeholder="____" />: red;\n}`, answer: 'color', hint: 'The colour property' }] }
+        ]
+      }
+    };
+
+    // Get course ID from URL
+    const params = new URLSearchParams(window.location.search);
+    const courseId = params.get('id') || 'arduino';
+    const course = courses[courseId];
+
+    let currentLesson = 0;
+    let userPoints = 0;
+    let answeredQuestions = new Set();
+    let lessonPointsEarned = 0;
+    let currentUser = null;
+
+    // Auth check
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) { window.location.href = 'signup.html'; return; }
+      currentUser = user;
+
+      const snap = await getDoc(doc(db, 'users', user.uid));
+      if (snap.exists()) {
+        userPoints = snap.data().points || 0;
+        document.getElementById('nav-points').textContent = userPoints;
+
+        // Get current lesson from saved progress
+        const savedLesson = snap.data().courses?.[courseId + '_lesson'] || 0;
+        currentLesson = savedLesson;
+      }
+
+      buildSidebar();
+      loadLesson(currentLesson);
+    });
+
+    function buildSidebar() {
+      document.getElementById('course-name').textContent = course.name;
+      const list = document.getElementById('lesson-list');
+      list.innerHTML = course.lessons.map((l, i) => `
+        <div class="lesson-item ${i === currentLesson ? 'active' : ''}" id="lesson-item-${i}" onclick="loadLesson(${i})">
+          <div class="lesson-num">${i + 1}</div>
+          <div class="lesson-name">${l.title}</div>
+        </div>
+      `).join('');
+      updateProgress();
+    }
+
+    function updateProgress() {
+      const pct = Math.round((currentLesson / course.lessons.length) * 100);
+      document.getElementById('progress-pct').textContent = pct + '%';
+      document.getElementById('progress-fill').style.width = pct + '%';
+    }
+
+    window.loadLesson = function(index) {
+      currentLesson = index;
+      answeredQuestions = new Set();
+      lessonPointsEarned = 0;
+
+      const lesson = course.lessons[index];
+
+      // Update header
+      document.getElementById('lesson-tag').textContent = 'Lesson ' + (index + 1) + ' of ' + course.lessons.length;
+      document.getElementById('lesson-title').textContent = lesson.title;
+      document.getElementById('lesson-desc').textContent = lesson.desc;
+
+      // Update sidebar active
+      document.querySelectorAll('.lesson-item').forEach((el, i) => {
+        el.className = 'lesson-item' + (i === index ? ' active' : '');
+      });
+
+      // Video
+      const videoWrap = document.getElementById('video-wrap');
+      if (lesson.videoId) {
+        videoWrap.innerHTML = `<iframe src="https://www.youtube.com/embed/${lesson.videoId}" allowfullscreen></iframe>`;
+      } else {
+        videoWrap.innerHTML = `<div class="video-placeholder"><div class="play-icon">▶</div><p>Add your YouTube video ID in questions.js</p></div>`;
+      }
+
+      // Questions
+      const qList = document.getElementById('questions-list');
+      qList.innerHTML = lesson.questions.map((q, i) => `
+        <div class="question-card" id="qcard-${i}">
+          <div class="question-num">Question ${i + 1}</div>
+          <div class="question-text">${q.text}</div>
+          ${q.code ? `<div class="code-block">${q.code}</div>` : ''}
+          ${!q.code ? `<input class="blank-input" data-answer="${q.answer}" placeholder="Type your answer..." style="width:200px; padding: 8px 12px;" id="answer-${i}" onkeydown="if(event.key==='Enter') checkAnswer(${i})" />` : ''}
+          <div class="hint">💡 Hint: <span>${q.hint}</span></div>
+          <div class="feedback" id="feedback-${i}"></div>
+          <button class="btn-check" id="btn-${i}" onclick="checkAnswer(${i})">Check Answer</button>
+        </div>
+      `).join('');
+
+      // Hide complete section
+      document.getElementById('complete-section').style.display = 'none';
+    }
+
+    window.checkAnswer = function(qIndex) {
+      if (answeredQuestions.has(qIndex)) return;
+
+      const lesson = course.lessons[currentLesson];
+      const q = lesson.questions[qIndex];
+      const card = document.getElementById('qcard-' + qIndex);
+      const feedback = document.getElementById('feedback-' + qIndex);
+      const btn = document.getElementById('btn-' + qIndex);
+
+      // Get all blank inputs in this question
+      const inputs = card.querySelectorAll('.blank-input');
+      let allCorrect = true;
+
+      inputs.forEach(input => {
+        const expected = input.dataset.answer.toLowerCase().trim();
+        const given = input.value.toLowerCase().trim();
+        if (given === expected) {
+          input.classList.add('correct');
+          input.classList.remove('wrong');
+        } else {
+          input.classList.add('wrong');
+          input.classList.remove('correct');
+          allCorrect = false;
+        }
+        input.disabled = true;
+      });
+
+      // Single answer input (no code block)
+      const singleInput = document.getElementById('answer-' + qIndex);
+      if (singleInput) {
+        const expected = q.answer.toLowerCase().trim();
+        const given = singleInput.value.toLowerCase().trim();
+        allCorrect = given === expected;
+        singleInput.classList.add(allCorrect ? 'correct' : 'wrong');
+        singleInput.disabled = true;
+      }
+
+      btn.disabled = true;
+
+      if (allCorrect) {
+        card.classList.add('correct');
+        feedback.textContent = '✅ Correct! +10 points';
+        feedback.className = 'feedback show correct';
+        answeredQuestions.add(qIndex);
+        lessonPointsEarned += 10;
+        userPoints += 10;
+        document.getElementById('nav-points').textContent = userPoints;
+        showToast('+10 points! ⭐');
+        awardPoints(10);
+      } else {
+        card.classList.add('wrong');
+        feedback.textContent = '❌ Not quite! The answer is: ' + q.answer;
+        feedback.className = 'feedback show wrong';
+        answeredQuestions.add(qIndex);
+      }
+
+      // Check if all questions answered
+      if (answeredQuestions.size === lesson.questions.length) {
+        setTimeout(() => {
+          const completeSection = document.getElementById('complete-section');
+          document.getElementById('complete-msg').textContent = `You earned ${lessonPointsEarned} points in this lesson!`;
+          const nextBtn = document.getElementById('btn-next');
+          if (currentLesson < course.lessons.length - 1) {
+            nextBtn.style.display = 'inline-block';
+          } else {
+            nextBtn.style.display = 'none';
+          }
+          completeSection.style.display = 'block';
+          completeSection.scrollIntoView({ behavior: 'smooth' });
+        }, 500);
+      }
+    }
+
+    async function awardPoints(pts) {
+      if (!currentUser) return;
+      try {
+        await updateDoc(doc(db, 'users', currentUser.uid), {
+          points: increment(pts)
+        });
+      } catch (e) { console.log('Points update error:', e); }
+    }
+
+    window.markComplete = async function() {
+      if (!currentUser) return;
+      try {
+        const progress = Math.round(((currentLesson + 1) / course.lessons.length) * 100);
+        await updateDoc(doc(db, 'users', currentUser.uid), {
+          [`courses.${courseId}`]: progress,
+          [`courses.${courseId}_lesson`]: currentLesson + 1
+        });
+        showToast('Lesson marked complete! 🎉');
+      } catch (e) { console.log(e); }
+    }
+
+    window.nextLesson = function() {
+      if (currentLesson < course.lessons.length - 1) {
+        loadLesson(currentLesson + 1);
+        buildSidebar();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2500);
+    }
+  </script>
+
+</body>
+</html>

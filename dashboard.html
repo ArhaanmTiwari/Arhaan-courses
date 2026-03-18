@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard | CodeArduino</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link rel="icon" href="data:,">
+  <style>
+    :root {
+      --bg: #0a0a0f;
+      --surface: #13131a;
+      --border: #1e1e2e;
+      --accent: #6366f1;
+      --accent2: #22d3ee;
+      --accent3: #f59e0b;
+      --text: #e2e8f0;
+      --muted: #64748b;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+    /* NAV */
+    nav { display: flex; align-items: center; justify-content: space-between; padding: 0 2rem; height: 64px; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: rgba(10,10,15,0.95); backdrop-filter: blur(12px); z-index: 100; }
+    .logo { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 800; color: #fff; cursor: pointer; }
+    .logo span { color: var(--accent2); }
+    .nav-right { display: flex; align-items: center; gap: 1rem; }
+    .points-chip { display: flex; align-items: center; gap: 6px; background: rgba(245,158,11,0.1); border: 1px solid rgba(245,158,11,0.2); border-radius: 100px; padding: 6px 14px; font-size: 14px; font-weight: 600; color: var(--accent3); }
+    .avatar { width: 36px; height: 36px; border-radius: 50%; background: var(--accent); display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; color: #fff; cursor: pointer; }
+    .btn-logout { background: transparent; color: var(--muted); border: 1px solid var(--border); border-radius: 8px; padding: 7px 14px; font-size: 13px; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: color 0.2s; }
+    .btn-logout:hover { color: var(--text); }
+
+    /* LOADING */
+    #loading { display: flex; align-items: center; justify-content: center; height: 60vh; font-size: 16px; color: var(--muted); }
+
+    /* MAIN */
+    #dashboard { display: none; max-width: 1100px; margin: 0 auto; padding: 2.5rem 2rem; }
+
+    /* WELCOME */
+    .welcome { margin-bottom: 2.5rem; }
+    .welcome h1 { font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 800; color: #fff; margin-bottom: 4px; }
+    .welcome p { font-size: 15px; color: var(--muted); }
+
+    /* TRIAL BANNER */
+    .trial-banner { background: linear-gradient(135deg, rgba(99,102,241,0.15), rgba(34,211,238,0.08)); border: 1px solid rgba(99,102,241,0.3); border-radius: 14px; padding: 1.25rem 1.5rem; display: flex; align-items: center; justify-content: space-between; margin-bottom: 2rem; flex-wrap: wrap; gap: 1rem; }
+    .trial-banner p { font-size: 14px; color: var(--text); }
+    .trial-banner p span { color: var(--accent2); font-weight: 600; }
+    .btn-upgrade { background: var(--accent); color: #fff; border: none; border-radius: 8px; padding: 9px 20px; font-size: 14px; font-weight: 600; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: opacity 0.2s; white-space: nowrap; }
+    .btn-upgrade:hover { opacity: 0.85; }
+
+    /* STATS */
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 2.5rem; }
+    .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 1.25rem; }
+    .stat-label { font-size: 12px; color: var(--muted); font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; }
+    .stat-value { font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 800; color: #fff; }
+    .stat-value.gold { color: var(--accent3); }
+    .stat-value.cyan { color: var(--accent2); }
+    .stat-value.purple { color: #a5b4fc; }
+
+    /* SECTION TITLE */
+    .section-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.25rem; }
+    .section-head h2 { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 800; color: #fff; }
+
+    /* COURSES */
+    .courses-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 1.25rem; margin-bottom: 3rem; }
+    .course-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 1.5rem; cursor: pointer; transition: border-color 0.2s, transform 0.2s; }
+    .course-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+    .course-card.locked { opacity: 0.6; cursor: not-allowed; }
+    .course-card.locked:hover { transform: none; border-color: var(--border); }
+    .course-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; }
+    .course-icon { width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 22px; }
+    .ci-arduino { background: rgba(34,211,238,0.1); }
+    .ci-python { background: rgba(251,191,36,0.1); }
+    .ci-js { background: rgba(99,102,241,0.1); }
+    .ci-html { background: rgba(249,115,22,0.1); }
+    .lock-badge { font-size: 12px; color: var(--muted); background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 3px 8px; }
+    .free-badge { font-size: 12px; color: var(--accent2); background: rgba(34,211,238,0.1); border: 1px solid rgba(34,211,238,0.2); border-radius: 6px; padding: 3px 8px; }
+    .course-card h3 { font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 700; color: #fff; margin-bottom: 6px; }
+    .course-card p { font-size: 13px; color: var(--muted); line-height: 1.5; margin-bottom: 1rem; }
+    .progress-wrap { margin-bottom: 6px; }
+    .progress-info { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 5px; }
+    .progress-bar { height: 5px; background: var(--border); border-radius: 3px; overflow: hidden; }
+    .progress-fill { height: 100%; border-radius: 3px; background: var(--accent); transition: width 0.5s; }
+    .btn-continue { width: 100%; padding: 10px; border: none; border-radius: 8px; background: var(--accent); color: #fff; font-size: 13px; font-weight: 600; cursor: pointer; font-family: 'DM Sans', sans-serif; margin-top: 10px; transition: opacity 0.2s; }
+    .btn-continue:hover { opacity: 0.85; }
+    .btn-start { width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 8px; background: transparent; color: var(--text); font-size: 13px; font-weight: 500; cursor: pointer; font-family: 'DM Sans', sans-serif; margin-top: 10px; transition: border-color 0.2s; }
+    .btn-start:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* REWARDS */
+    .rewards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 1rem; margin-bottom: 3rem; }
+    .reward-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 1.25rem; display: flex; align-items: center; gap: 1rem; }
+    .reward-icon { font-size: 28px; flex-shrink: 0; }
+    .reward-info h4 { font-size: 14px; font-weight: 600; color: #fff; margin-bottom: 3px; }
+    .reward-info p { font-size: 13px; color: var(--muted); margin-bottom: 8px; }
+    .btn-redeem { padding: 7px 16px; border: none; border-radius: 7px; background: var(--accent3); color: #000; font-size: 12px; font-weight: 700; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: opacity 0.2s; }
+    .btn-redeem:hover { opacity: 0.85; }
+    .btn-redeem:disabled { opacity: 0.4; cursor: not-allowed; }
+    .reward-cost { font-size: 12px; color: var(--accent3); font-weight: 600; }
+  </style>
+</head>
+<body>
+
+  <nav>
+    <div class="logo" onclick="window.location.href='index.html'">Code<span>Arduino</span></div>
+    <div class="nav-right">
+      <div class="points-chip">⭐ <span id="nav-points">0</span> pts</div>
+      <div class="avatar" id="avatar">?</div>
+      <button class="btn-logout" onclick="handleLogout()">Log out</button>
+    </div>
+  </nav>
+
+  <div id="loading">Loading your dashboard...</div>
+
+  <div id="dashboard">
+
+    <!-- WELCOME -->
+    <div class="welcome">
+      <h1>Welcome back, <span id="user-name">Coder</span>! 👋</h1>
+      <p>Keep learning and earning points!</p>
+    </div>
+
+    <!-- TRIAL BANNER -->
+    <div class="trial-banner" id="trial-banner">
+      <p>🎉 Your free trial has <span id="trial-days">7</span> days left. Upgrade to keep learning!</p>
+      <button class="btn-upgrade" onclick="window.location.href='pricing.html'">Upgrade Now</button>
+    </div>
+
+    <!-- STATS -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">Total Points</div>
+        <div class="stat-value gold" id="total-points">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Lessons Completed</div>
+        <div class="stat-value cyan" id="lessons-done">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Courses Started</div>
+        <div class="stat-value purple" id="courses-started">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Rewards Redeemed</div>
+        <div class="stat-value" id="rewards-redeemed">0</div>
+      </div>
+    </div>
+
+    <!-- COURSES -->
+    <div class="section-head">
+      <h2>Your Courses</h2>
+    </div>
+    <div class="courses-grid">
+
+      <div class="course-card" id="card-arduino">
+        <div class="course-top">
+          <div class="course-icon ci-arduino">⚡</div>
+          <span class="free-badge">Free Trial</span>
+        </div>
+        <h3>Arduino & C++</h3>
+        <p>Build real hardware projects with sensors, LEDs and motors.</p>
+        <div class="progress-wrap">
+          <div class="progress-info"><span>Progress</span><span id="prog-arduino">0%</span></div>
+          <div class="progress-bar"><div class="progress-fill" id="fill-arduino" style="width:0%"></div></div>
+        </div>
+        <button class="btn-continue" onclick="window.location.href='course.html?id=arduino'">Continue Learning</button>
+      </div>
+
+      <div class="course-card locked" id="card-python">
+        <div class="course-top">
+          <div class="course-icon ci-python">🐍</div>
+          <span class="lock-badge">🔒 Locked</span>
+        </div>
+        <h3>Python</h3>
+        <p>The world's most popular language for automation and AI.</p>
+        <div class="progress-wrap">
+          <div class="progress-info"><span>Progress</span><span id="prog-python">0%</span></div>
+          <div class="progress-bar"><div class="progress-fill" id="fill-python" style="width:0%; background: #f59e0b;"></div></div>
+        </div>
+        <button class="btn-start" onclick="window.location.href='pricing.html'">Unlock Course — ₹399</button>
+      </div>
+
+      <div class="course-card locked" id="card-js">
+        <div class="course-top">
+          <div class="course-icon ci-js">✨</div>
+          <span class="lock-badge">🔒 Locked</span>
+        </div>
+        <h3>JavaScript</h3>
+        <p>Make websites interactive. The language of the web.</p>
+        <div class="progress-wrap">
+          <div class="progress-info"><span>Progress</span><span id="prog-js">0%</span></div>
+          <div class="progress-bar"><div class="progress-fill" id="fill-js" style="width:0%; background: #a5b4fc;"></div></div>
+        </div>
+        <button class="btn-start" onclick="window.location.href='pricing.html'">Unlock Course — ₹399</button>
+      </div>
+
+      <div class="course-card locked" id="card-html">
+        <div class="course-top">
+          <div class="course-icon ci-html">🌐</div>
+          <span class="lock-badge">🔒 Locked</span>
+        </div>
+        <h3>HTML & CSS</h3>
+        <p>Build beautiful websites from scratch. Foundation of the web.</p>
+        <div class="progress-wrap">
+          <div class="progress-info"><span>Progress</span><span id="prog-html">0%</span></div>
+          <div class="progress-bar"><div class="progress-fill" id="fill-html" style="width:0%; background: #fb923c;"></div></div>
+        </div>
+        <button class="btn-start" onclick="window.location.href='pricing.html'">Unlock Course — ₹399</button>
+      </div>
+
+    </div>
+
+    <!-- REWARDS -->
+    <div class="section-head">
+      <h2>Redeem Rewards</h2>
+    </div>
+    <div class="rewards-grid">
+      <div class="reward-card">
+        <div class="reward-icon">🛒</div>
+        <div class="reward-info">
+          <h4>₹100 Off Arduino Kit</h4>
+          <p>Get a discount on any kit in the shop</p>
+          <div class="reward-cost">500 points</div>
+        </div>
+        <button class="btn-redeem" id="redeem-1" onclick="redeem(500, 'discount100')">Redeem</button>
+      </div>
+      <div class="reward-card">
+        <div class="reward-icon">🎟️</div>
+        <div class="reward-info">
+          <h4>15% Off Coupon</h4>
+          <p>15% off your entire order at ArhaanTech</p>
+          <div class="reward-cost">1000 points</div>
+        </div>
+        <button class="btn-redeem" id="redeem-2" onclick="redeem(1000, 'coupon15')">Redeem</button>
+      </div>
+      <div class="reward-card">
+        <div class="reward-icon">🤖</div>
+        <div class="reward-info">
+          <h4>Free Arduino Project</h4>
+          <p>Get a free handmade Arduino project!</p>
+          <div class="reward-cost">5000 points</div>
+        </div>
+        <button class="btn-redeem" id="redeem-3" onclick="redeem(5000, 'freeproject')">Redeem</button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Firebase -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/12.10.0/firebase-app.js";
+    import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.10.0/firebase-auth.js";
+    import { getFirestore, doc, getDoc, updateDoc, increment, arrayUnion } from "https://www.gstatic.com/firebasejs/12.10.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCwPQdy_0JsXbwiep7xfKuYnDWOS6jEhcI",
+      authDomain: "arhaan-courses.firebaseapp.com",
+      projectId: "arhaan-courses",
+      storageBucket: "arhaan-courses.firebasestorage.app",
+      messagingSenderId: "593720454507",
+      appId: "1:593720454507:web:276d2ea2a548440621f02e",
+      measurementId: "G-RC8QXFLDBP"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    let userData = null;
+
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) {
+        window.location.href = 'signup.html';
+        return;
+      }
+
+      // Load user data from Firestore
+      const userRef = doc(db, 'users', user.uid);
+      const snap = await getDoc(userRef);
+
+      if (snap.exists()) {
+        userData = snap.data();
+
+        // Update UI
+        document.getElementById('user-name').textContent = userData.name || 'Coder';
+        document.getElementById('avatar').textContent = (userData.name || 'C')[0].toUpperCase();
+        document.getElementById('total-points').textContent = userData.points || 0;
+        document.getElementById('nav-points').textContent = userData.points || 0;
+
+        // Trial days remaining
+        if (userData.trialStart) {
+          const trialStart = userData.trialStart.toDate();
+          const daysPassed = Math.floor((Date.now() - trialStart) / (1000 * 60 * 60 * 24));
+          const daysLeft = Math.max(0, 7 - daysPassed);
+          document.getElementById('trial-days').textContent = daysLeft;
+          if (daysLeft === 0) {
+            document.getElementById('trial-banner').style.background = 'rgba(239,68,68,0.1)';
+            document.getElementById('trial-banner').style.borderColor = 'rgba(239,68,68,0.3)';
+            document.getElementById('trial-banner').querySelector('p').innerHTML = '⚠️ Your free trial has <span>expired</span>. Upgrade to keep learning!';
+          }
+        }
+
+        // Course progress
+        const courses = userData.courses || {};
+        let totalLessons = 0;
+        let coursesStarted = 0;
+
+        ['arduino', 'python', 'js', 'html'].forEach(id => {
+          const progress = courses[id] || 0;
+          const pct = Math.round(progress);
+          document.getElementById('prog-' + id).textContent = pct + '%';
+          document.getElementById('fill-' + id).style.width = pct + '%';
+          if (pct > 0) coursesStarted++;
+          totalLessons += Math.floor(pct / 10);
+        });
+
+        document.getElementById('lessons-done').textContent = totalLessons;
+        document.getElementById('courses-started').textContent = coursesStarted;
+        document.getElementById('rewards-redeemed').textContent = (userData.redeemedRewards || []).length;
+
+        // Unlock courses if subscribed
+        if (userData.subscribed) {
+          ['python', 'js', 'html'].forEach(id => {
+            const card = document.getElementById('card-' + id);
+            card.classList.remove('locked');
+            card.querySelector('.lock-badge').className = 'free-badge';
+            card.querySelector('.lock-badge').textContent = 'Unlocked';
+            card.querySelector('button').className = 'btn-continue';
+            card.querySelector('button').textContent = 'Start Learning';
+            card.querySelector('button').onclick = () => window.location.href = 'course.html?id=' + id;
+          });
+        }
+
+        // Update redeem buttons
+        updateRedeemButtons(userData.points || 0);
+      }
+
+      document.getElementById('loading').style.display = 'none';
+      document.getElementById('dashboard').style.display = 'block';
+    });
+
+    function updateRedeemButtons(points) {
+      document.getElementById('redeem-1').disabled = points < 500;
+      document.getElementById('redeem-2').disabled = points < 1000;
+      document.getElementById('redeem-3').disabled = points < 5000;
+    }
+
+    window.redeem = async function(cost, rewardId) {
+      const user = auth.currentUser;
+      if (!user || !userData) return;
+
+      if ((userData.points || 0) < cost) {
+        alert('Not enough points!');
+        return;
+      }
+
+      if (confirm('Redeem ' + cost + ' points for this reward?')) {
+        const userRef = doc(db, 'users', user.uid);
+        await updateDoc(userRef, {
+          points: increment(-cost),
+          redeemedRewards: arrayUnion({ reward: rewardId, date: new Date().toISOString() })
+        });
+
+        userData.points -= cost;
+        document.getElementById('total-points').textContent = userData.points;
+        document.getElementById('nav-points').textContent = userData.points;
+        updateRedeemButtons(userData.points);
+
+        alert('🎉 Reward redeemed! Check your email for your coupon code.');
+      }
+    }
+
+    window.handleLogout = async function() {
+      await signOut(auth);
+      window.location.href = 'index.html';
+    }
+  </script>
+
+</body>
+</html>
